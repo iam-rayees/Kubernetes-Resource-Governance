@@ -1,0 +1,404 @@
+ku create deployment app1 --image rayeez/kubegame:v2 --dry-run=client -o yaml
+echo '
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: app1
+  name: app1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: app1
+  template:
+    metadata:
+      labels:
+        app: app1
+    spec:
+      containers:
+        - image: rayeez/kubegame:v2
+          name: kubegame
+          readinessProbe:
+            httpGet:
+              path: /index.html
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10' | ku apply -f -
+ku get pods
+ku exec -it app1-66f78b979-2jm4k -- bash
+ku exec -it app1-66f78b979-jnxhg -- bash
+echo '
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: app1
+  name: app1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: app1
+  template:
+    metadata:
+      labels:
+        app: app1
+    spec:
+      containers:
+        - image: rayeez/kubegame:v2
+          name: kubegame
+          readinessProbe:
+            httpGet:
+              path: /index.html
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /index.html
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 20' | ku apply -f -
+ku exec -it app1-5846c9b899-gkkt4 -- bash
+ku exec -it app1-5846c9b899-jmjzf -- bash
+ku exec -it app1-5846c9b899-xtmg7 -- bash
+kops delete -f cluster.yml --yes
+history
+ku expose deployment init-container-deployment --name myservice --port 80 --target-port 80
+ku get pods
+ku exec -it init-container-deployment-577ff4c8dc-2b6r9 -- bash
+ku exec -it init-container-deployment-577ff4c8dc-2b6r9 -- sh
+ls
+kops create -f cluster.yml 
+kops update cluster --name cloudrayeez.xyz --yes
+kops validate cluster --wait 10m
+ku cluster-info
+kops export kubeconfig --name cloudrayeez.xyz --admin
+ku cluster-info
+ku get nodes
+ku get nodes -o wide
+mkdir init
+cd init/
+nano init.yaml
+ku apply -f init.yaml 
+ku get pods
+ku get svc
+ku logs init-container-deployment-577ff4c8dc-2b6r9 
+ku logs init-container-deployment-577ff4c8dc-2b6r9 wait-for-service -f | grep -i service
+watch kubectl get pods -o wide
+ku delete deployment init-container-deployment
+ls
+nano adapter.yaml
+ku apply -f adapter.yaml 
+ku get pods
+ku get svc
+ku get svc -o wide
+ku get pods
+ku delete deployments.apps adapter-container-demo
+ku delete svc adapter-container-demo
+ku delete svc myservice
+ku get svc -o wide
+ku get deploy
+ku get pods
+ku get deploy
+nano deployment.yaml
+ku apply -f deployment.yaml 
+ku get pods -o wide
+ku get svc -o wide
+ku delete deployments.apps production-deployment
+nano deployment.yaml
+ku apply -f deployment.yaml 
+ku delete -f deployment.yaml 
+ku delete svc myservice
+ku get svc
+ku apply -f deployment.yaml 
+echo '
+apiVersion: v1
+kind: Service
+metadata:
+  name: myservice
+  labels:
+    env: prod
+spec:
+  selector:
+    env: prod
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: 80
+  type: NodePort ' | ku apply -f -
+ku get pods 
+ku exec -it production-deployment-5bdbfc8769-fhlrp -- sh
+ku delete -f deployment.yaml 
+ku delete svc myservice
+ku get deployments
+ku get svc
+cd ~
+ls
+ku create ns development
+kubens development
+kubens
+ku get pods
+echo '
+apiVersion:
+kind: ResourceQuota
+Metadata:
+  name: count-quotas
+spec:
+  hard:
+    pods: "2" ' | ku apply -f -
+echo '
+apiVersion: v1
+kind: ResourceQuota
+Metadata:
+  name: count-quotas
+spec:
+  hard:
+    pods: "2" ' | ku apply -f -
+kubectl api-resources
+kubectl api-resources | grep -i "resource"
+kubens
+ku config get-contexts
+ku get ns
+ku describe ns development
+echo '
+apiVersion: v1
+kind: ResourceQuota
+Metadata:
+  name: count-quotas
+spec:
+  hard:
+    pods: "2" ' | ku apply -f -
+echo '
+apiVersion: v1
+kind: ResourceQuota
+Metadata:
+  name: "count-quotas"
+spec:
+  hard:
+    pods: "2" ' | ku apply -f -
+echo '
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: count-quotas
+spec:
+  hard:
+    pods: "2" ' | ku apply -f -
+ku get pods
+ku describe ns development
+ku run test1 --image nginx:latest
+ku run test2 --image nginx:latest
+ku run test3 --image nginx:latest
+ku describe ns development
+kubens  default
+ku delete ns development
+echo '
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: development
+  labels:
+    name: development
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: object-counts
+  namespace: development
+spec:
+  hard:
+    requests.cpu: "1000m"
+    limits.cpu: "2000m"
+    requests.memory: 1Gi
+    limits.memory: 2Gi
+    pods: "10"
+    replicationcontrollers: "20"
+    resourcequotas: "10"
+    services: "5" ' | ku apply -f -
+ku get ns
+kubens development
+ku get pods
+ku run test1 --image nginx:latest
+echo '
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: cpu-memory-min-max-demo-lr
+  namespace: development
+spec:
+  limits:
+    - max:
+        cpu: "200m"
+        memory: 128Mi
+      min:
+        cpu: "100m"
+        memory: 100Mi
+      type: Container ' | ku apply -f -
+ku run test1 --image nginx:latest
+ku describe ns development
+ku describe pod test1
+kubens default
+ku delete ns development
+ku get ns
+nano cd init/
+cd init/
+ku get svc
+nano production.yaml
+ku apply -f production.yaml 
+ku get pods
+ku get pods -o wide
+kubens
+ku describe ns development
+ku get pods
+ku scale delpoyment realtime-production-deployment --replicas 6
+ku scale deployment realtime-production-deployment --replicas 6
+ku get pods
+kubens
+ku delete -f production.yaml 
+ku get pods
+ku get svc
+ku apply -f prod
+ku apply -f production.yaml 
+kubens 
+kubens development
+ku get pods
+kubenes default
+kubens default
+ku get pods
+ku delete -f production.yaml 
+ku get pods
+kubens 
+ku apply -f production.yaml 
+ku get pods
+kubens
+kubens development
+ku get pods
+ku get deploy
+ku get ns
+ku get svc
+ku explain deployment.metadata
+cd /init
+ls
+ku get nodes
+ku get pods
+kubens default
+ku get pods
+ls
+cd init/
+ku delete -f production.yaml 
+echo "" > production.yaml 
+nano production.yaml 
+ku apply -f production.yaml 
+ku get pods
+kubens  development
+ku get pods
+kubens
+ku get svc
+ku get pods
+ku get deploy
+watch kubectl get deploy
+ku describe deploy realtime-production-deployment
+ls
+cd init/
+ku get pods
+ku delete -f production.yaml 
+ku apply -f production.yaml 
+ku get pods
+ku get deployments.apps
+kubectl events
+ku delete -f production.yaml 
+echo "" > production.yaml 
+nano production.yaml 
+ku apply -f production.yaml 
+ku get pods
+kubens
+ku get pods
+ku get svc
+ku get pods
+ku events
+ku get pods
+ku describe deploy realtime-production-deployment
+ku get pods
+ku get svc
+ku get deployments
+ku get svc
+ku get pods
+ku get logs realtime-production-deployment-b68fcc9cc-fpdk8
+ku logs realtime-production-deployment-b68fcc9cc-fpdk8
+ku delete svc myservice
+ku expose deployment realtime-production-deployment --port 80 --target-port 80 --type NodePort
+ku get svc
+kubens
+ku get svc
+ku expose deployment realtime-production-deployment --port 80 --target-port 80 --type NodePort
+ku expose deployment realtime-production-deployment--name myservice  --port 80 --target-port 80 --type NodePort
+ku expose deployment realtime-production-deployment --name myservice  --port 80 --target-port 80 --type NodePort
+ku delete -f production.yaml 
+rm production.yaml 
+nano production.yaml
+kubens
+ku apply -f development
+ku apply -f production.yaml 
+kubens
+ku get pods
+ku get deployments
+ku events
+ku gte pods
+ku get pods
+ku exec -it realtime-production-deployment-b68fcc9cc-xpzwz -c wait-for-service -- sh
+ku delete -f production.yaml 
+rm production.yaml 
+nano production.yaml
+ku apply -f production.yaml 
+ku get pods
+ku delete -f production.yaml 
+rm production.yaml 
+nano production.yaml 
+ku apply -f production.yaml 
+watch kubectl get pods -o wide
+watch kubectl get pods
+ku get pods
+kubens
+kubens default
+kubens
+cd init/
+ls
+cat prod
+cat production.yaml 
+ku apply -f production.yaml 
+ku get pods
+kubens development
+ku get pods
+ku get svc -o wide
+ku exec -it realtime-production-deployment-549f48dfd5-7rtrp -- sh
+cd ~
+kops delete -f cluster.yml --yes
+kops create -f cluster.yml 
+kops update cluster --name cloudrayeez.xyz --yes
+kops validate cluster --wait 10m
+kops export kubeconfig --name cloudrayeez.xyz --admin
+ku cluster-info
+ku get nodes 
+cd init/
+ls -al
+echo " " > production.yaml 
+nano production.yaml 
+kubens
+ku apply -f production.yaml 
+kubens
+ku get pods
+ku get svc
+kubens development
+ku get pods -o wide
+ku get svc -o wide
+ku get pods
+ku exec -it realtime-production-deployment-7d7f7d7d97-pjdtt -c adapter-container -- bash
+ku exec -it realtime-production-deployment-7d7f7d7d97-pjdtt -c adapter-container -- sh
+ku exec -it realtime-production-deployment-7d7f7d7d97-pjdtt -c main-container -- sh
+ku get svc -o wide
+cd ~
+cd init/
+ku delete -f deployment.yaml 
+ku delete -f production.yaml 
